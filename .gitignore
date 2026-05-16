@@ -1,0 +1,17 @@
+node_modules
+dist
+.DS_Store
+
+# Android build output
+android/build
+android/app/build
+android/.gradle
+android/local.properties
+
+# IDE
+.idea
+*.iml
+.vscode
+
+# Old APKs (keep only the latest in root)
+*.apk.bak

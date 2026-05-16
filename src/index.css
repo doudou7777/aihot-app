@@ -1,0 +1,66 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    /* Android 状态栏高度, safe-area-inset-top 在 notch 设备有效 */
+    --sat: env(safe-area-inset-top);
+  }
+
+  body {
+    overscroll-behavior: none;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .safe-top {
+    /* Android edge-to-edge: 状态栏 24dp + notch 附加高度 */
+    padding-top: calc(24px + var(--sat, 0px));
+  }
+  .safe-bottom {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Pull-to-refresh indicator */
+.pull-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 0;
+  overflow: hidden;
+  transition: height 0.2s ease;
+}
+
+.pull-indicator.active {
+  height: 48px;
+}
+
+/* Card interaction */
+article:active {
+  background-color: #161b22;
+}
+
+/* Image fade-in */
+img {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+img[src] {
+  opacity: 1;
+}
