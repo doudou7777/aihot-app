@@ -22,12 +22,13 @@ export default function InstallPrompt() {
 
   const install = async () => {
     if (!deferred) return
-    deferred.prompt()
-    const { outcome } = await deferred.userChoice
-    if (outcome === 'accepted') {
+    try {
+      deferred.prompt()
+      await deferred.userChoice
+    } finally {
       setShow(false)
+      setDeferred(null)
     }
-    setDeferred(null)
   }
 
   return (

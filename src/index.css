@@ -10,8 +10,9 @@
   html {
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
-    /* Android 状态栏高度, safe-area-inset-top 在 notch 设备有效 */
-    --sat: env(safe-area-inset-top);
+    --safe-top-offset: max(24px, env(safe-area-inset-top, 0px));
+    --tab-header-height: calc(var(--safe-top-offset) + 53px);
+    --feed-header-height: calc(var(--safe-top-offset) + 165px);
   }
 
   body {
@@ -29,8 +30,7 @@
   }
 
   .safe-top {
-    /* Android edge-to-edge: 状态栏 24dp + notch 附加高度 */
-    padding-top: calc(24px + var(--sat, 0px));
+    padding-top: var(--safe-top-offset);
   }
   .safe-bottom {
     padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
@@ -39,12 +39,17 @@
 
 /* Pull-to-refresh indicator */
 .pull-indicator {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 40;
   display: flex;
   align-items: center;
   justify-content: center;
   height: 0;
   overflow: hidden;
   transition: height 0.2s ease;
+  pointer-events: none;
 }
 
 .pull-indicator.active {

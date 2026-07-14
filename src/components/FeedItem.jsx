@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { proxyImage } from '../api'
+import { proxyImage, resolveApiUrl } from '../api'
 
 function ScoreBadge({ score }) {
   if (score == null) return null
@@ -17,29 +17,51 @@ function ScoreBadge({ score }) {
 function formatTime(iso) {
   if (!iso) return ''
   const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
   return d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
 }
 
 export default function FeedItem({ item }) {
   const [expanded, setExpanded] = useState(false)
-  const { titleZh, summaryZh, author, publishedAt, aiSelected, aiSelectedReason, aiTags, finalScore, source, rawJson } = item
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState(null)
+  const [failedMediaUrl, setFailedMediaUrl] = useState(null)
+  const {
+    titleZh,
+    summaryZh,
+    author,
+    publishedAt,
+    aiSelected,
+    aiSelectedReason,
+    aiTags,
+    finalScore,
+    source,
+    rawJson,
+    xAvatarProxied,
+    xMediaProxied,
+  } = item
 
-  const avatar = rawJson?.author?.avatar
-  const media = rawJson?.media
+  const avatar = xAvatarProxied
+    ? resolveApiUrl(xAvatarProxied)
+    : proxyImage(rawJson?.author?.avatar)
+  const usesProxiedMedia = Array.isArray(xMediaProxied) && xMediaProxied.length > 0
+  const media = usesProxiedMedia ? xMediaProxied : rawJson?.media
   const mainMedia = media?.find(m => m.type === 'photo') || media?.[0]
+  const mainMediaUrl = usesProxiedMedia
+    ? resolveApiUrl(mainMedia?.src || mainMedia?.fullSrc)
+    : proxyImage(mainMedia?.url)
 
   return (
     <article className="bg-card border border-border rounded-xl p-4 active:scale-[0.99] transition-transform">
       {/* Header: source + score */}
       <div className="flex items-center justify-between mb-2.5">
         <div className="flex items-center gap-2 min-w-0">
-          {avatar && (
+          {avatar && failedAvatarUrl !== avatar && (
             <img
-              src={proxyImage(avatar)}
+              src={avatar}
               alt=""
               className="w-5 h-5 rounded-full shrink-0 bg-border"
               loading="lazy"
-              onError={e => { e.target.style.display = 'none' }}
+              onError={() => setFailedAvatarUrl(avatar)}
             />
           )}
           <div className="flex items-center gap-1.5 min-w-0">
@@ -79,13 +101,14 @@ export default function FeedItem({ item }) {
       )}
 
       {/* Main image */}
-      {mainMedia?.url && (
+      {mainMediaUrl && failedMediaUrl !== mainMediaUrl && (
         <div className="mb-3 -mx-1 rounded-lg overflow-hidden">
           <img
-            src={proxyImage(mainMedia.url)}
+            src={mainMediaUrl}
             alt=""
             className="w-full h-auto max-h-48 object-cover bg-border"
             loading="lazy"
+            onError={() => setFailedMediaUrl(mainMediaUrl)}
           />
         </div>
       )}

@@ -5,35 +5,57 @@ import DailyView from './components/DailyView'
 import InstallPrompt from './components/InstallPrompt'
 import BackToTop from './components/BackToTop'
 import { useFeed } from './hooks/useFeed'
+import { useDaily } from './hooks/useDaily'
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('feed')
   const [activeChannel, setActiveChannel] = useState('')
   const [activeCategory, setActiveCategory] = useState('')
-  const { items, loading, refreshing, hasNext, error, loadMore, refresh } = useFeed({
+  const { items, loading, refreshing, hasNext, error, loadMore, refresh, retry } = useFeed({
     channel: activeChannel,
     category: activeCategory,
   })
+  const daily = useDaily({ enabled: activeTab === 'daily' })
 
   const touchStartY = useRef(0)
+  const touchStartedAtTop = useRef(false)
   const [pullActive, setPullActive] = useState(false)
+  const [pullRefreshing, setPullRefreshing] = useState(false)
+
+  const refreshCurrent = useCallback(
+    () => activeTab === 'feed' ? refresh() : daily.refresh(),
+    [activeTab, daily.refresh, refresh]
+  )
 
   const handleTouchStart = useCallback(e => {
     touchStartY.current = e.touches[0].clientY
+    touchStartedAtTop.current = window.scrollY <= 10
+    setPullActive(false)
   }, [])
 
   const handleTouchMove = useCallback(e => {
-    if (window.scrollY > 10) return
+    if (!touchStartedAtTop.current) return
     const dy = e.touches[0].clientY - touchStartY.current
-    if (dy > 40) setPullActive(true)
+    setPullActive(dy > 40)
   }, [])
 
   const handleTouchEnd = useCallback(async () => {
+    touchStartedAtTop.current = false
     if (pullActive) {
       setPullActive(false)
-      await refresh()
+      setPullRefreshing(true)
+      try {
+        await refreshCurrent()
+      } finally {
+        setPullRefreshing(false)
+      }
     }
-  }, [pullActive, refresh])
+  }, [pullActive, refreshCurrent])
+
+  const handleTouchCancel = useCallback(() => {
+    touchStartedAtTop.current = false
+    setPullActive(false)
+  }, [])
 
   return (
     <div
@@ -41,6 +63,7 @@ export default function App() {
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
+      onTouchCancel={handleTouchCancel}
     >
       {/* Top bar */}
       <div className="fixed top-0 inset-x-0 z-50 bg-bg/95 backdrop-blur border-b border-border safe-top">
@@ -76,13 +99,16 @@ export default function App() {
       </div>
 
       {/* Pull to refresh indicator */}
-      <div className={`pull-indicator ${pullActive ? 'active' : ''}`}>
+      <div
+        className={`pull-indicator ${pullActive || pullRefreshing ? 'active' : ''}`}
+        style={{ top: activeTab === 'feed' ? 'var(--feed-header-height)' : 'var(--tab-header-height)' }}
+      >
         <div className="w-5 h-5 border-2 border-muted border-t-accent rounded-full animate-spin" />
       </div>
 
-      {/* safe-top(~24) + tab-row(~48) + border(1) ≈ 73px */}
+      {/* Header offsets share the same CSS variables as sticky content. */}
       {activeTab === 'feed' ? (
-        <main className="pt-[188px]">
+        <main className="pt-[var(--feed-header-height)]">
           <FeedList
             items={items}
             loading={loading}
@@ -90,22 +116,22 @@ export default function App() {
             hasNext={hasNext}
             error={error}
             onLoadMore={loadMore}
-            onRefresh={refresh}
+            onRetry={retry}
           />
         </main>
       ) : (
-        <main className="pt-[76px]">
-          <DailyView />
+        <main className="pt-[var(--tab-header-height)]">
+          <DailyView {...daily} />
         </main>
       )}
 
       <BackToTop />
       <InstallPrompt />
 
-      {error && items.length > 0 && (
+      {activeTab === 'feed' && error && items.length > 0 && (
         <div className="fixed bottom-4 inset-x-4 z-50 flex justify-center pointer-events-none">
           <div className="bg-red-900/95 text-red-200 text-xs px-4 py-2 rounded-full pointer-events-auto shadow-lg">
-            加载失败 · <button onClick={loadMore} className="underline font-medium">点击重试</button>
+            加载失败 · <button onClick={retry} className="underline font-medium">点击重试</button>
           </div>
         </div>
       )}

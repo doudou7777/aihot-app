@@ -1,5 +1,3 @@
-import { useDaily } from '../hooks/useDaily'
-
 function DailyItem({ item }) {
   return (
     <a
@@ -19,9 +17,7 @@ function DailyItem({ item }) {
   )
 }
 
-export default function DailyView() {
-  const { date, sections, flashes, loading, error, refresh } = useDaily()
-
+export default function DailyView({ date, sections, flashes, loading, error, refresh }) {
   if (loading) {
     return (
       <div className="flex justify-center py-20">
@@ -53,7 +49,7 @@ export default function DailyView() {
           <h3 className="text-sm font-semibold text-accent mb-2">快讯</h3>
           <ul className="space-y-2">
             {flashes.map((f, i) => (
-              <li key={i} className="text-sm text-white/80">{f.content || f.title}</li>
+              <li key={f.id || f.permalink || `${f.content || f.title}-${i}`} className="text-sm text-white/80">{f.content || f.title}</li>
             ))}
           </ul>
         </div>
@@ -61,14 +57,14 @@ export default function DailyView() {
 
       <div className="space-y-6">
         {sections.map((section, i) => (
-          <div key={i}>
+          <div key={section.label || i}>
             <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
               <span className="w-1 h-4 bg-accent rounded-full" />
               {section.label}
             </h3>
             <div className="space-y-2">
               {section.items.map((item, j) => (
-                <DailyItem key={j} item={item} />
+                <DailyItem key={item.permalink || item.sourceUrl || `${section.label}-${j}`} item={item} />
               ))}
             </div>
           </div>

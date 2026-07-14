@@ -39,7 +39,7 @@ function ErrorState({ message, onRetry }) {
   )
 }
 
-export default function FeedList({ items, loading, refreshing, hasNext, error, onLoadMore, onRefresh }) {
+export default function FeedList({ items, loading, refreshing, hasNext, error, onLoadMore, onRetry }) {
   const sentinelRef = useRef(null)
 
   // Infinite scroll with IntersectionObserver
@@ -48,7 +48,7 @@ export default function FeedList({ items, loading, refreshing, hasNext, error, o
     if (!el) return
     const observer = new IntersectionObserver(
       entries => {
-        if (entries[0].isIntersecting && hasNext && !loading) {
+        if (entries[0].isIntersecting && hasNext && !loading && !refreshing && !error) {
           onLoadMore()
         }
       },
@@ -56,7 +56,7 @@ export default function FeedList({ items, loading, refreshing, hasNext, error, o
     )
     observer.observe(el)
     return () => observer.disconnect()
-  }, [hasNext, loading, onLoadMore])
+  }, [error, hasNext, loading, refreshing, onLoadMore])
 
   const groups = groupByDate(items)
 
@@ -65,7 +65,7 @@ export default function FeedList({ items, loading, refreshing, hasNext, error, o
       {groups.map(group => (
         <div key={group.key} className="mb-6">
           {/* Date header */}
-          <div className="flex items-center gap-3 mb-3 sticky top-[6.5rem] z-30 bg-bg/90 backdrop-blur py-2">
+          <div className="flex items-center gap-3 mb-3 sticky top-[var(--feed-header-height)] z-30 bg-bg/90 backdrop-blur py-2">
             <span className="text-sm font-semibold text-white">{group.label}</span>
             <div className="flex-1 h-px bg-border" />
             <span className="text-xs text-muted">{group.items.length} 条</span>
@@ -81,15 +81,15 @@ export default function FeedList({ items, loading, refreshing, hasNext, error, o
       ))}
 
       {/* Empty state */}
-      {!loading && items.length === 0 && !error && <EmptyState />}
+      {!loading && !refreshing && items.length === 0 && !error && <EmptyState />}
 
       {/* Error state */}
       {error && items.length === 0 && (
-        <ErrorState message={error} onRetry={onRefresh} />
+        <ErrorState message={error} onRetry={onRetry} />
       )}
 
       {/* Loading spinner */}
-      {loading && (
+      {(loading || (refreshing && items.length === 0)) && (
         <div className="flex justify-center py-6">
           <div className="w-6 h-6 border-2 border-muted border-t-accent rounded-full animate-spin" />
         </div>

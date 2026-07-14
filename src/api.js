@@ -1,10 +1,18 @@
 import { CapacitorHttp } from '@capacitor/core'
 
-const isCapacitorApp = () =>
-  !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())
+const API_HOST = 'https://aihot.virxact.com'
 
-const UA =
+const isCapacitorApp = () =>
+  typeof window !== 'undefined' &&
+  !!(window.Capacitor?.isNativePlatform && window.Capacitor.isNativePlatform())
+
+const FALLBACK_UA =
   'Mozilla/5.0 (Linux; Android 14; Xiaomi 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36'
+
+const getUserAgent = () =>
+  typeof navigator !== 'undefined' && navigator.userAgent
+    ? navigator.userAgent
+    : FALLBACK_UA
 
 export const CHANNELS = [
   { label: '全部', slug: '' },
@@ -22,17 +30,20 @@ export const CATEGORIES = [
   { label: '技巧', slug: 'tip' },
 ]
 
-export async function fetchFeed({ channel = '', category = '', cursor = '' } = {}) {
+export async function fetchFeed({ channel = '', category = '', cursor = null } = {}) {
   const params = { mode: 'all' }
   if (channel) params.channel = channel
   if (category) params.category = category
-  if (cursor) params.cursor = cursor
+  if (cursor?.at != null && cursor?.id) {
+    params.cursorAt = String(cursor.at)
+    params.cursorId = String(cursor.id)
+  }
 
   if (isCapacitorApp()) {
     const response = await CapacitorHttp.get({
-      url: 'https://aihot.virxact.com/api/public/feed',
+      url: `${API_HOST}/api/public/feed`,
       params,
-      headers: { 'User-Agent': UA },
+      headers: { 'User-Agent': getUserAgent() },
     })
     if (response.status !== 200) throw new Error(`API ${response.status}`)
     return response.data
@@ -47,8 +58,8 @@ export async function fetchFeed({ channel = '', category = '', cursor = '' } = {
 export async function fetchDaily() {
   if (isCapacitorApp()) {
     const response = await CapacitorHttp.get({
-      url: 'https://aihot.virxact.com/api/public/daily',
-      headers: { 'User-Agent': UA },
+      url: `${API_HOST}/api/public/daily`,
+      headers: { 'User-Agent': getUserAgent() },
     })
     if (response.status !== 200) throw new Error(`API ${response.status}`)
     return response.data
@@ -59,8 +70,14 @@ export async function fetchDaily() {
   return res.json()
 }
 
+export function resolveApiUrl(url) {
+  if (!url || /^(?:https?:)?\/\//i.test(url)) return url || ''
+  const path = url.startsWith('/') ? url : `/${url}`
+  return `${isCapacitorApp() ? API_HOST : ''}${path}`
+}
+
 export function proxyImage(url) {
   if (!url) return ''
-  const host = isCapacitorApp() ? 'https://aihot.virxact.com' : ''
+  const host = isCapacitorApp() ? API_HOST : ''
   return `${host}/api/img-proxy?u=${encodeURIComponent(url)}`
 }

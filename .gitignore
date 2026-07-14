@@ -3,6 +3,7 @@ dist
 .DS_Store
 
 # Android build output
+*.apk
 android/build
 android/app/build
 android/.gradle

@@ -32,6 +32,7 @@ export default defineConfig({
       manifest: {
         name: 'AIHOT 精选',
         short_name: 'AIHOT',
+        lang: 'zh-CN',
         description: 'AI 自动挑选的高价值内容',
         theme_color: '#060814',
         background_color: '#060814',
@@ -40,9 +41,9 @@ export default defineConfig({
         start_url: '/',
         scope: '/',
         icons: [
-          { src: '/icon-192.svg', sizes: '192x192', type: 'image/svg+xml' },
-          { src: '/icon-512.svg', sizes: '512x512', type: 'image/svg+xml' },
-          { src: '/icon-512.svg', sizes: '512x512', type: 'image/svg+xml', purpose: 'maskable' },
+          { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
     }),
