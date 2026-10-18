@@ -1,42 +1,73 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fetchFeed, resolveApiUrl } from '../src/api'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { API_ORIGIN, API_ROOT, buildUrl, fetchItems, resolveApiUrl, toSiteUrl } from '../src/api'
 
-afterEach(() => {
-  vi.unstubAllGlobals()
-})
+function jsonResponse(payload, { status = 200 } = {}) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    json: async () => payload,
+  }
+}
 
-describe('feed API contract', () => {
-  it('expands the object cursor into cursorAt and cursorId', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ items: [], hasNext: false, nextCursor: null }),
+describe('buildUrl', () => {
+  it('拼到 API 根路径并跳过空参数', () => {
+    const url = buildUrl('/items', {
+      mode: 'selected',
+      category: '',
+      cursor: undefined,
+      limit: 20,
     })
-    vi.stubGlobal('fetch', fetchMock)
-
-    await fetchFeed({
-      channel: 'x',
-      category: 'paper',
-      cursor: { at: 1783972914431, id: 'cursor-id' },
-    })
-
-    const requestUrl = new URL(fetchMock.mock.calls[0][0], 'https://example.test')
-    expect(requestUrl.searchParams.get('cursorAt')).toBe('1783972914431')
-    expect(requestUrl.searchParams.get('cursorId')).toBe('cursor-id')
-    expect(requestUrl.searchParams.has('cursor')).toBe(false)
+    expect(url).toBe(`${API_ROOT}/items?mode=selected&limit=20`)
   })
 
-  it('adds the API host only for relative native URLs', () => {
-    expect(resolveApiUrl('/api/img-proxy?u=test')).toBe('/api/img-proxy?u=test')
+  it('保留传入的绝对地址', () => {
+    expect(buildUrl(`${API_ORIGIN}/api/v1/hot-topics`, {})).toBe(`${API_ORIGIN}/api/v1/hot-topics`)
+  })
+})
 
-    vi.stubGlobal('window', {
-      Capacitor: { isNativePlatform: () => true },
+describe('fetchItems', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ items: [], page: { hasMore: false, nextCursor: null } })))
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('把游标与筛选条件作为查询参数发出', async () => {
+    await fetchItems({ mode: 'all', category: 'ai-models', window: '24h', q: '模型', cursor: 'tl2.abc' })
+
+    const [url] = fetch.mock.calls[0]
+    expect(url).toBe(
+      `${API_ROOT}/items?mode=all&category=ai-models&window=24h&q=%E6%A8%A1%E5%9E%8B&cursor=tl2.abc`,
+    )
+  })
+
+  it('把 problem+json 转成带 code 的 ApiError', async () => {
+    fetch.mockResolvedValueOnce(
+      jsonResponse(
+        { type: 'about:blank', title: 'Bad Request', status: 400, detail: 'invalid cursor', code: 'invalid_cursor', requestId: 'req-1' },
+        { status: 400 },
+      ),
+    )
+
+    await expect(fetchItems({ cursor: 'stale' })).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 400,
+      code: 'invalid_cursor',
+      message: 'invalid cursor',
+      requestId: 'req-1',
     })
+  })
+})
 
-    expect(resolveApiUrl('/api/img-proxy?u=test')).toBe(
-      'https://aihot.virxact.com/api/img-proxy?u=test'
-    )
-    expect(resolveApiUrl('https://cdn.example.test/image.png')).toBe(
-      'https://cdn.example.test/image.png'
-    )
+describe('链接处理', () => {
+  it('相对路径补全为站点绝对地址', () => {
+    expect(resolveApiUrl('/feed.xml')).toBe(`${API_ORIGIN}/feed.xml`)
+    expect(resolveApiUrl('https://aihot.news/all')).toBe('https://aihot.news/all')
+  })
+
+  it('把旧域迁移到 aihot.news', () => {
+    expect(toSiteUrl('https://aihot.virxact.com/story/f8045374')).toBe(`${API_ORIGIN}/story/f8045374`)
   })
 })

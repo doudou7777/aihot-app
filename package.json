@@ -1,14 +1,17 @@
 {
   "name": "aihot-mobile",
   "private": true,
-  "version": "2.0.1",
+  "version": "3.0.0",
+  "description": "AIHOT 移动端：AI 行业动态聚合、热点榜与 AI 日报（Public API v2）",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "test": "vitest run",
+    "test:watch": "vitest",
     "preview": "vite preview",
-    "serve": "node server.js"
+    "android:sync": "npm run build && npx cap sync android",
+    "android:open": "npx cap open android"
   },
   "engines": {
     "node": "^22.13.0 || >=24.0.0"

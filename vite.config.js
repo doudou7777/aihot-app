@@ -11,35 +11,29 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         runtimeCaching: [
           {
-            urlPattern: /\/api\/public\/feed/,
+            // 公共 API：优先网络，5 秒超时后用最近一次成功响应兜底
+            urlPattern: /^https:\/\/aihot\.news\/api\/v1\//,
             handler: 'NetworkFirst',
             options: {
-              cacheName: 'api-cache',
-              expiration: { maxEntries: 50, maxAgeSeconds: 300 },
+              cacheName: 'aihot-api',
+              expiration: { maxEntries: 80, maxAgeSeconds: 900 },
               networkTimeoutSeconds: 5,
-            },
-          },
-          {
-            urlPattern: /\/api\/img-proxy/,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'img-cache',
-              expiration: { maxEntries: 200, maxAgeSeconds: 86400 },
+              cacheableResponse: { statuses: [0, 200] },
             },
           },
         ],
       },
       manifest: {
-        name: 'AIHOT 精选',
+        name: 'AIHOT — AI 精选与日报',
         short_name: 'AIHOT',
         lang: 'zh-CN',
-        description: 'AI 自动挑选的高价值内容',
-        theme_color: '#060814',
-        background_color: '#060814',
+        description: 'AI 行业动态聚合：AI 写中文摘要、打分筛掉水文，每天发布 AI 日报。',
+        theme_color: '#faf9f6',
+        background_color: '#faf9f6',
         display: 'standalone',
         orientation: 'portrait',
-        start_url: '/',
-        scope: '/',
+        start_url: './',
+        scope: './',
         icons: [
           { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -49,14 +43,13 @@ export default defineConfig({
     }),
   ],
   server: {
-    proxy: {
-      '/api': {
-        target: 'https://aihot.virxact.com',
-        changeOrigin: true,
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Linux; Android 14; Xiaomi 14) AppleWebKit/537.36',
-        },
-      },
-    },
+    host: true,
+    port: 5173,
+  },
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    restoreMocks: true,
+    clearMocks: true,
   },
 })

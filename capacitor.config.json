@@ -1,5 +1,12 @@
 {
   "appId": "com.aihot.app",
   "appName": "AIHOT",
-  "webDir": "dist"
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#faf9f6",
+    "allowMixedContent": false
+  }
 }
